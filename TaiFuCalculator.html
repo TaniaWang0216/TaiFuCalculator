@@ -36,7 +36,7 @@
     <button id="calculate">計算配息</button><div id="error" class="error"></div>
   </section>
   <section id="output" class="card hidden"><h2>試算結果</h2><div class="results" id="results"></div></section>
-  <p class="foot">本頁為簡化試算工具，依使用者輸入淨值及指定手續費率計算，未納入淨值變動、其他費用、配息政策變更或實際交易差異。第 1 個月手續費率使用 0.11%；第 48 個月累積手續費率使用 3.24%。試算結果僅供參考，非投資建議或保證收益。</p>
+  <p class="foot">本頁為簡化試算工具，依使用者輸入淨值及商品約定之後收費用計算，未納入淨值變動、其他費用、配息政策變更或實際交易差異。試算結果僅供參考，非投資建議或保證收益。</p>
 </div>
 <script>
 const FIXED = 0.04167;
@@ -56,11 +56,11 @@ function calculate(){
    const fixed=units*FIXED, additional=units*extra, total=fixed+additional;
    return `<div class="result ${month===48?'month48':''}">
      <span class="label-pill">第 ${month} 個月</span><h3>${month===1?'首月配息試算':'第 48 個月配息試算'}</h3>
-     <div class="sub">累積手續費率：${(rate*100).toFixed(2)}%｜標的：${targetName}</div>
-     <div class="rowline"><span>取得單位數</span><strong>${units.toLocaleString('zh-TW',{minimumFractionDigits:4,maximumFractionDigits:4})}</strong></div>
+     <div class="sub">標的：${targetName}</div>
+     <div class="rowline"><span>取得單位數</span><strong>${units.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>
      <div class="rowline"><span>標的加發配息 <small style="color:var(--muted)">(${target==='asia'?'淨值 ≥ 10.2 時加發':'淨值 > 10.3 時加發'})</small></span><strong>${money(additional)} 元</strong></div>
-     <div style="margin-top:16px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px"><div class="sub" style="margin-bottom:5px">① 固定配息</div><div class="amount" style="margin-top:0">${money(fixed)} 元</div></div>
-     <div style="margin-top:12px;padding:14px;background:#e5f4f2;border:1px solid #c8e7e4;border-radius:12px"><div class="sub" style="margin-bottom:5px">② 固定＋加發配息</div><div class="amount" style="margin-top:0">${money(total)} 元</div></div>
+     <div style="margin-top:16px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px"><div class="sub" style="margin-bottom:5px">① 固定配息（月）</div><div class="amount" style="margin-top:0">${money(fixed)} 元</div><div class="sub" style="margin:12px 0 5px">固定配息（全年）</div><div class="amount" style="margin-top:0">${money(fixed*12)} 元</div></div>
+     <div style="margin-top:12px;padding:14px;background:#e5f4f2;border:1px solid #c8e7e4;border-radius:12px"><div class="sub" style="margin-bottom:5px">② 固定＋加發配息（月）</div><div class="amount" style="margin-top:0">${money(total)} 元</div><div class="sub" style="margin:12px 0 5px">固定＋加發配息（全年）</div><div class="amount" style="margin-top:0">${money(total*12)} 元</div></div>
    </div>`;
  });
  document.getElementById('results').innerHTML=cards.join('');out.classList.remove('hidden');out.scrollIntoView({behavior:'smooth',block:'start'});
