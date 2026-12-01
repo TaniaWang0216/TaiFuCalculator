@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>月月泰富變額年金保險｜專業試算版</title>
+<title>月月泰富變額年金保險｜國泰投信窗口專用</title>
 <style>
   :root{--navy:#17324d;--teal:#26754c;--gold:#c79b50;--bg:#f4f7f8;--ink:#243746;--muted:#667985;--line:#dce5e9}
   *{box-sizing:border-box} body{margin:0;background:linear-gradient(135deg,#edf4f5,#f8f6f1);font-family:system-ui,-apple-system,"Segoe UI","Microsoft JhengHei",sans-serif;color:var(--ink);padding:24px}
@@ -27,6 +27,15 @@
       <div class="field"><label for="investment">投入金額（新台幣）</label><div class="input-unit"><input id="investment" type="number" min="30" step="1" value="100" placeholder="最低 30"><span>萬</span></div><div class="hint">輸入單位為萬元，最低 30 萬元（輸入 30 即為 300,000 元）</div></div>
       <div class="field"><label for="nav">淨值</label><input id="nav" type="number" min="0.01" step="0.01" value="10" placeholder="請輸入淨值"><div class="hint">請輸入計算使用的淨值</div></div>
     </div>
+
+
+    <div class="grid" style="margin-top:18px">
+      <div class="field"><label for="currentNav">現在淨值</label><input id="currentNav" type="number" min="0.01" step="0.01" value="10" placeholder="請輸入現在淨值"></div>
+      <div class="field"><label for="faceAmount">壽險保額（萬元）</label><div class="input-unit"><input id="faceAmount" type="number" min="0" step="1" value="100" placeholder="輸入保額"><span>萬</span></div><div class="hint">以萬元為單位</div></div>
+      <div class="field"><label for="age">客戶當前年齡</label><input id="age" type="number" min="15" max="99" step="1" value="40" placeholder="15–99歲"></div>
+      <div class="field"><label>性別</label><div class="radio-row"><div class="radio-card"><input type="radio" name="sex" id="male" value="male" checked><label for="male">男性</label></div><div class="radio-card"><input type="radio" name="sex" id="female" value="female"><label for="female">女性</label></div></div></div>
+    </div>
+
     <div style="margin-top:22px"><label style="display:block;font-weight:650;margin-bottom:10px">選擇標的</label>
       <div class="radio-row">
         <div class="radio-card"><input type="radio" name="target" id="asia" value="asia" checked><label for="asia">亞太三盈<span>每單位加發 0.04167 元</span></label></div>
@@ -35,20 +44,124 @@
     </div>
     <button id="calculate">計算配息</button><div id="error" class="error"></div>
   </section>
-  <section id="output" class="card hidden"><h2>試算結果</h2><div class="results" id="results"></div></section>
-  <p class="foot">本頁為簡化試算工具，依使用者輸入淨值及商品約定之後收費用計算，未納入淨值變動、其他費用、配息政策變更或實際交易差異。試算結果僅供參考，非投資建議或保證收益。</p>
+  <section id="output" class="card hidden"><h2>試算結果</h2><div class="results" id="results"></div><button id="copySummary" type="button" style="background:#245c70">複製客戶說明文字</button><div id="copyStatus" class="hint" style="text-align:center"></div></section>
+  <p class="foot">本頁為簡化試算工具，未納入淨值變動、其他費用、配息政策變更或實際交易差異。試算結果僅供參考，非投資建議或保證收益。</p>
 </div>
 <script>
 const FIXED = 0.04167;
 const rates = {1:0.0011,48:0.0324};
 function money(n){return n.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2});}
+const insuranceCostRates = {
+15:{male:3.404,female:1.495},
+16:{male:3.899,female:1.656},
+17:{male:4.347,female:1.806},
+18:{male:4.715,female:1.944},
+19:{male:5.003,female:2.082},
+20:{male:4.968,female:2.047},
+21:{male:5.141,female:2.151},
+22:{male:5.279,female:2.254},
+23:{male:5.359,female:2.335},
+24:{male:5.428,female:2.404},
+25:{male:5.704,female:2.76},
+26:{male:5.796,female:2.864},
+27:{male:5.957,female:2.99},
+28:{male:6.187,female:3.163},
+29:{male:6.498,female:3.37},
+30:{male:7.556,female:3.6},
+31:{male:8.027,female:3.853},
+32:{male:8.614,female:4.117},
+33:{male:9.292,female:4.405},
+34:{male:10.086,female:4.704},
+35:{male:11.236,female:5.083},
+36:{male:12.225,female:5.451},
+37:{male:13.34,female:5.865},
+38:{male:14.582,female:6.325},
+39:{male:15.939,female:6.831},
+40:{male:17.572,female:7.521},
+41:{male:19.159,female:8.119},
+42:{male:20.85,female:8.775},
+43:{male:22.678,female:9.465},
+44:{male:24.622,female:10.212},
+45:{male:27.796,female:11.696},
+46:{male:29.981,female:12.558},
+47:{male:32.304,female:13.478},
+48:{male:34.765,female:14.479},
+49:{male:37.375,female:15.548},
+50:{male:39.813,female:16.376},
+51:{male:42.734,female:17.572},
+52:{male:45.851,female:18.837},
+53:{male:49.174,female:20.16},
+54:{male:52.728,female:21.574},
+55:{male:58.19,female:24.783},
+56:{male:62.284,female:26.508},
+57:{male:66.723,female:28.403},
+58:{male:71.553,female:30.682},
+59:{male:76.797,female:33.201},
+60:{male:85.802,female:38.215},
+61:{male:92.058,female:41.4},
+62:{male:99.015,female:45.057},
+63:{male:106.755,female:49.22},
+64:{male:115.46,female:54.016},
+65:{male:129.525,female:64.389},
+66:{male:140.68,female:70.702},
+67:{male:153.491,female:78.039},
+68:{male:168.05,female:86.48},
+69:{male:184.391,female:96.14},
+70:{male:212.842,female:111.711},
+71:{male:232.599,female:124.212},
+72:{male:254.265,female:138.495},
+73:{male:277.921,female:154.698},
+74:{male:303.842,female:172.995},
+75:{male:329.866,female:187.795},
+76:{male:361.089,female:210.634},
+77:{male:395.52,female:236.187},
+78:{male:433.389,female:264.65},
+79:{male:474.755,female:296.24},
+80:{male:519.559,female:331.051},
+81:{male:567.859,female:369.311},
+82:{male:620.069,female:411.551},
+83:{male:676.741,female:458.402},
+84:{male:738.691,female:510.796},
+85:{male:806.783,female:569.687},
+86:{male:881.809,female:636.077},
+87:{male:964.413,female:710.873},
+88:{male:1052.285,female:794.846},
+89:{male:1144.86,female:888.778},
+90:{male:1251.364,female:993.439},
+91:{male:1374.503,female:1109.739},
+92:{male:1496.61,female:1238.711},
+93:{male:1629.723,female:1381.484},
+94:{male:1774.83,female:1539.172},
+95:{male:1933.012,female:1713.178},
+96:{male:2105.455,female:1904.883},
+97:{male:2293.434,female:2115.621},
+98:{male:2498.352,female:2346.644},
+99:{male:2721.74,female:2599.334}
+};
 function calculate(){
  const invest=Number(document.getElementById('investment').value)*10000, nav=Number(document.getElementById('nav').value);
  const target=document.querySelector('input[name="target"]:checked').value;
+
  const err=document.getElementById('error'),out=document.getElementById('output');
  err.style.display='none';out.classList.add('hidden');
  if(!invest||invest<300000){err.textContent='投入金額需至少 30 萬元（輸入 30）。';err.style.display='block';return;}
  if(!nav||nav<=0){err.textContent='請輸入大於 0 的淨值。';err.style.display='block';return;}
+
+ const currentNav=Number(document.getElementById('currentNav').value), faceAmount=Number(document.getElementById('faceAmount').value)*10000, age=Number(document.getElementById('age').value), sex=document.querySelector('input[name="sex"]:checked').value;
+ if(!currentNav||currentNav<=0){err.textContent='請輸入大於 0 的現在淨值。';err.style.display='block';return;}
+ if(!Number.isFinite(faceAmount)||faceAmount<0){err.textContent='請輸入有效的壽險保額。';err.style.display='block';return;}
+ if(!age||age<15||age>99||!insuranceCostRates[age]){err.textContent='客戶年齡需為 15 至 99 歲。';err.style.display='block';return;}
+ const firstMonthUnits=(invest-invest*rates[1])/nav;
+ const accountValue=currentNav*firstMonthUnits;
+ const netRisk=Math.max(faceAmount-accountValue,0);
+ const annualInsuranceCost=(netRisk/10000)*insuranceCostRates[age][sex];
+ const monthlyCostUnits=annualInsuranceCost/12/currentNav;
+ const unitsAfterCost=firstMonthUnits-monthlyCostUnits;
+ const payoutBeforeCost=firstMonthUnits*FIXED;
+ const payoutAfterCost=unitsAfterCost*FIXED;
+ const insuranceCostMonthly=annualInsuranceCost/12;
+ const costResults=`<div class="result" style="grid-column:1/-1;background:#f5f8fb;border-color:#d8e3ef"><span class="label-pill">壽險成本扣除試算</span><h3>固定配息與扣除保險成本後配息</h3><div class="rowline"><span>第一個月單位數</span><strong>${firstMonthUnits.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div><div class="rowline"><span>目前帳戶價值</span><strong>${money(accountValue)} 元</strong></div><div class="rowline"><span>淨危險保額差額</span><strong>${money(netRisk)} 元</strong></div><div class="rowline"><span>年齡對應成本率（每萬元）</span><strong>${insuranceCostRates[age][sex].toLocaleString('zh-TW',{minimumFractionDigits:3,maximumFractionDigits:3})} 元</strong></div><div class="rowline"><span>年度保險成本</span><strong>${money(annualInsuranceCost)} 元</strong></div><div class="rowline"><span>每月保險成本</span><strong>${money(insuranceCostMonthly)} 元</strong></div><div class="rowline"><span>保險成本扣除單位數</span><strong>${monthlyCostUnits.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div><div class="rowline"><span>扣除成本後單位數</span><strong>${unitsAfterCost.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div><div style="margin-top:16px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px"><div class="sub">① 固定配息（未扣保險成本）</div><div class="amount">${money(payoutBeforeCost)} 元/月</div><div class="sub" style="margin-top:12px">② 固定配息（扣除保險成本）</div><div class="amount" style="color:#986b24">${money(payoutAfterCost)} 元/月</div></div></div>`;
+
  const extra=target==='asia'?0.04167:0.1;
  const targetName=target==='asia'?'亞太三盈':'MIT';
  const cards=[1,48].map(month=>{
@@ -57,13 +170,25 @@ function calculate(){
    return `<div class="result ${month===48?'month48':''}">
      <span class="label-pill">第 ${month} 個月</span><h3>${month===1?'首月配息試算':'第 48 個月配息試算'}</h3>
      <div class="sub">標的：${targetName}</div>
-     <div class="rowline"><span>取得單位數</span><strong>${units.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>
+     <div class="rowline"><span>單位數</span><strong>${units.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>
+     <div class="rowline"><span>扣除手續費金額</span><strong>${money(fee)} 元</strong></div>
      <div class="rowline"><span>標的加發配息 <small style="color:var(--muted)">(${target==='asia'?'淨值 ≥ 10.2 時加發':'淨值 > 10.3 時加發'})</small></span><strong>${money(additional)} 元</strong></div>
      <div style="margin-top:16px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:12px"><div class="sub" style="margin-bottom:5px">① 固定配息（月）</div><div class="amount" style="margin-top:0">${money(fixed)} 元</div><div class="sub" style="margin:12px 0 5px">固定配息（全年）</div><div class="amount" style="margin-top:0">${money(fixed*12)} 元</div></div>
      <div style="margin-top:12px;padding:14px;background:#e5f4f2;border:1px solid #c8e7e4;border-radius:12px"><div class="sub" style="margin-bottom:5px">② 固定＋加發配息（月）</div><div class="amount" style="margin-top:0">${money(total)} 元</div><div class="sub" style="margin:12px 0 5px">固定＋加發配息（全年）</div><div class="amount" style="margin-top:0">${money(total*12)} 元</div></div>
    </div>`;
  });
- document.getElementById('results').innerHTML=cards.join('');out.classList.remove('hidden');out.scrollIntoView({behavior:'smooth',block:'start'});
+ document.getElementById('results').innerHTML=costResults+cards.join('');out.classList.remove('hidden');out.scrollIntoView({behavior:'smooth',block:'start'});
+ // Build copy-ready client summary using the same calculated values
+ const month1Fee=invest*rates[1], month48Fee=invest*rates[48];
+ const month1Units=(invest-month1Fee)/nav, month48Units=(invest-month48Fee)/nav;
+ const month1Fixed=month1Units*FIXED, month1Additional=month1Units*extra, month1Total=month1Fixed+month1Additional;
+ const month48Fixed=month48Units*FIXED, month48Additional=month48Units*extra, month48Total=month48Fixed+month48Additional;
+ const copyText=`投入保費：${document.getElementById('investment').value}萬元\n標的名稱：${targetName}\n淨值：${nav}\n扣除1個月手續費後單位數：${month1Units.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})}\n扣除48個月手續費後單位數：${month48Units.toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2})}\n\n首月固定配息：$${money(month1Fixed)}\n首月月配息加發利息：$${money(month1Additional)}\n首月合計：$${money(month1Total)}\n\n第48個月固定配息：$${money(month48Fixed)}\n第48個月月配息加發利息：$${money(month48Additional)}\n第48個月合計：$${money(month48Total)}`;
+ document.getElementById('copySummary').onclick=async()=>{
+   const status=document.getElementById('copyStatus');
+   try{await navigator.clipboard.writeText(copyText);status.textContent='已複製，可直接貼給客戶。';}
+   catch(e){const ta=document.createElement('textarea');ta.value=copyText;document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();status.textContent=ok?'已複製，可直接貼給客戶。':'複製失敗，請手動複製結果。';}
+ };
 }
 document.getElementById('calculate').addEventListener('click',calculate);
 </script>
